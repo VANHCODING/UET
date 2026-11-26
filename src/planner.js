@@ -1,16 +1,27 @@
 import { CAREERS, COURSES, COURSE_MAP, TARGET_CREDITS } from './courses.js';
 
+const previousSchedule = [
+  'MAT1050,MAT1053,COM1050,AI2010,THL1057',
+  'MAT1051,PHY1095,AI2013,PHI1006,VNU1001',
+  'PHY1096,MAT1052,AI2012,CS1058,IS2099,PEC1008,PHI1002',
+  'AI2014,DSE2049,AI2011,CS3136,HIS1001,POL1001,MAT1057',
+  'AI3053,AI3054,AI3055,AI3056,MAT2054',
+  'AI3066,AI3057,AI3063,CS3142,AI3064',
+  'AI3059,AI3062,AI3067,CS3147,SS1100',
+  'AI4006,AI4007',
+];
+
 export function createDefaultState() {
   return {
     version: 1, englishExempt: true, firstYearUnlocked: false, career: 'nlp',
     semesters: [
-      ['MAT1050', 'MAT1053', 'COM1050', 'AI2010', 'THL1057'],
-      ['MAT1051', 'PHY1095', 'AI2013', 'PHI1006', 'VNU1001'],
-      ['PHY1096', 'MAT1052', 'AI2012', 'CS1058', 'IS2099', 'PEC1008', 'PHI1002'],
-      ['AI2014', 'DSE2049', 'AI2011', 'CS3136', 'HIS1001', 'POL1001', 'MAT1057'],
-      ['AI3053', 'AI3054', 'AI3055', 'AI3056', 'MAT2054'],
-      ['AI3066', 'AI3057', 'AI3063', 'CS3142', 'AI3064'],
-      ['AI3059', 'AI3062', 'AI3067', 'CS3147', 'SS1100'],
+      ['AI2010', 'COM1050', 'MAT1050', 'MAT1053', 'VNU1001', 'GDQPAN', 'GDTC'],
+      ['AI2013', 'CS1058', 'MAT1051', 'PHY1095', 'POL1001'],
+      ['AI2014', 'DSE2049', 'MAT1052', 'PHY1096', 'PHI1006', 'SS1100', 'THL1057'],
+      ['AI2011', 'AI2012', 'AI3053', 'CS3136', 'IS2099', 'PEC1008', 'MAT1057'],
+      ['AI3054', 'AI3055', 'AI3056', 'AI3066', 'PHI1002', 'MAT2054'],
+      ['AI3057', 'AI3063', 'CS3142', 'HIS1001', 'AI3064'],
+      ['AI3059', 'AI3062', 'AI3067', 'CS3147'],
       ['AI4006', 'AI4007'],
     ],
   };
@@ -20,12 +31,13 @@ export function sanitizeState(value) {
   if (!value || value.version !== 1 || !Array.isArray(value.semesters) || value.semesters.length !== 8) return createDefaultState();
   const seen = new Set();
   const englishExempt = typeof value.englishExempt === 'boolean' ? value.englishExempt : true;
-  const semesters = value.semesters.map(semester => Array.isArray(semester) ? semester.filter(id => {
+  let semesters = value.semesters.map(semester => Array.isArray(semester) ? semester.filter(id => {
     if (typeof id !== 'string' || !Object.hasOwn(COURSE_MAP, id) || seen.has(id) || (englishExempt && COURSE_MAP[id].english)) return false;
     if ((id === 'AI4007' && seen.has('AI4008')) || (id === 'AI4008' && seen.has('AI4007'))) return false;
     seen.add(id);
     return true;
   }) : []);
+  if (semesters.every((semester, index) => semester.join(',') === previousSchedule[index])) semesters = createDefaultState().semesters;
   return { version: 1, semesters, englishExempt, firstYearUnlocked: value.firstYearUnlocked === true, career: typeof value.career === 'string' && Object.hasOwn(CAREERS, value.career) ? value.career : 'nlp' };
 }
 
@@ -54,7 +66,9 @@ export function removeCourse(state, courseId) {
 }
 
 export function setEnglishExempt(state, enabled) {
-  return { ...state, englishExempt: enabled, semesters: enabled ? state.semesters.map(semester => semester.filter(id => !COURSE_MAP[id].english)) : state.semesters.map(semester => [...semester]) };
+  const semesters = state.semesters.map(semester => enabled ? semester.filter(id => !COURSE_MAP[id].english) : [...semester]);
+  if (!enabled && state.englishExempt && semesterOf(state, 'FLF1107') < 0) semesters[1].push('FLF1107');
+  return { ...state, englishExempt: enabled, semesters };
 }
 
 export function prerequisiteIssues(state, courseId, semesterIndex) {
@@ -84,7 +98,7 @@ export function exportPlan(state) {
   const stats = getStats(state);
   return {
     title: 'Lộ trình học tập AI UET — K71', exportedAt: new Date().toISOString(),
-    notice: 'Tên, mã và tín chỉ chép từ ảnh người dùng. Tiên quyết, lịch xếp và định hướng chỉ là gợi ý, không phải chương trình K71 đã được xác minh. Tín chỉ đã xếp không phải tín chỉ đã đạt.',
+    notice: 'Bốn kỳ đầu của lịch mẫu đối chiếu tiến trình dự kiến của UET, không phải thời khóa biểu từng lớp K71. Các kỳ sau, cảnh báo học trước và định hướng chỉ để tham khảo. Tín chỉ đã xếp không phải tín chỉ đã đạt.',
     targetCredits: TARGET_CREDITS, plannedDegreeCredits: stats.degreeCredits, englishExemptionAssumption: state.englishExempt, career: CAREERS[state.career].label,
     semesters: state.semesters.map((semester, index) => ({ semester: index + 1, loadCredits: semesterCredits(state, index), courses: semester.map(id => ({ code: COURSE_MAP[id].code, name: COURSE_MAP[id].name, credits: COURSE_MAP[id].credits, countsTowardDegree: COURSE_MAP[id].countsTowardDegree, suggestedPrerequisites: COURSE_MAP[id].prerequisites.map(prerequisite => COURSE_MAP[prerequisite].code) })) })),
     state,
