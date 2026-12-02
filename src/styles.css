@@ -203,22 +203,11 @@ input:focus-visible + .switch { outline: 2px solid #5286bd; outline-offset: 3px;
 .move-course:hover { color: var(--navy); }
 .locked-note { color: #94a1b3; font-size: 8px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 0 0; }
 .locked-note .icon { width: 11px; height: 11px; }
-.semester-options { margin-top: 10px; border: 1px solid #ccd7e5; border-radius: 6px; background: #fff; color: #304766; }
-.semester-options summary { padding: 10px; cursor: pointer; font-size: 11px; font-weight: 600; }
-.semester-options p { margin: 0 10px 8px; font-size: 11px; }
-.semester-options ul { margin: 0; padding: 0 10px; list-style: none; }
-.semester-options li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #e2e8f0; }
-.semester-options small { display: block; margin-top: 3px; color: #586a82; }
-.curriculum-view { padding-bottom: 32px; }
-.curriculum-note { color: #465b74; max-width: 65ch; font-size: 13px; }
-.curriculum-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; }
-.curriculum-view .semester-grid { align-items: start; }
-.curriculum-semester h2 { font-size: 17px; color: var(--navy); }
-.curriculum-courses { list-style: none; margin: 0; padding: 0; }
-.curriculum-courses li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 9px 0; border-top: 1px solid #dce5ef; font-size: 13px; }
-.curriculum-courses strong { font-weight: 600; overflow-wrap: anywhere; }
-.curriculum-courses small { display: block; margin-top: 3px; color: #465b74; }
-.curriculum-courses li > span { color: #465b74; white-space: nowrap; }
+.curriculum-count { display: block; margin-top: 4px; }
+.curriculum-course { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 9px 10px; border: 1px dashed #cbd7e5; border-radius: 6px; color: #465b74; font-size: 11px; }
+.curriculum-course + .curriculum-course, .curriculum-course + .course-card, .course-card + .curriculum-course { margin-top: 7px; }
+.curriculum-course small { display: block; margin-top: 3px; }
+.curriculum-course > span { white-space: nowrap; }
 .drop-add { border: 1px dashed #ccd7e5; border-radius: 6px; color: #8b9bb0; padding: 11px 8px; font-size: 9px; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; }
 .drop-add .icon { width: 13px; height: 13px; }
 .drop-add:hover { background: #e9eff7; border-color: #829fbe; color: var(--navy); }
@@ -485,14 +474,37 @@ body:has(dialog[open]) { overflow: hidden; }
   .brand > span { font-size: 18px; }
 
 }
+.planner-jump { display: none; }
+.roadmap-hint { margin: 10px 0 14px; color: #465b74; font-size: 13px; line-height: 1.55; }
+.roadmap-hint strong { color: var(--navy); }
+.semester-header h3 { font-size: 16px; }
+.semester-header > div > span, .semester-total > span, .semester-total small { font-size: 11px; color: #465b74; }
+.semester-total { text-align: right; }
+.course-name, .planned-course .course-name, .catalog-course .course-name { font-size: 14px; line-height: 1.45; }
+.course-meta, .credits, .credits > span, .course-warning, .curriculum-course small, .load-warning { font-size: 11px; }
+.course-meta, .credits > span, .locked-note, .catalog-tip, .catalog-results, .catalog-results button, .catalog-destination, .drop-add { color: #465b74; }
+.course-type { background: #eef2f6; color: #344861; font-size: 10px; }
+.course-card.recommended:not(.has-issue) { background: white; }
+.curriculum-course { border-style: solid; background: #f8fafc; }
+.add-course, .catalog-status, .remove-course { min-width: 32px; min-height: 32px; justify-content: center; align-items: center; color: #344e70; }
+.move-course, .drop-add, .locked-note, .catalog-results button { font-size: 12px; }
+.move-course { color: #344e70; min-height: 30px; }
+.search-field input, .select-field select, .catalog-destination select, .catalog-tabs button { font-size: 13px; }
+.search-field input::placeholder, .catalog-tabs button:not(.active) { color: #52657f; }
+.catalog-destination { align-items: center; font-size: 12px; }
+@media (max-width: 899px) {
+  .planner-jump { display: flex; margin-bottom: 12px; }
+  .add-course, .catalog-status, .remove-course { min-width: 40px; min-height: 40px; }
+  .move-course, .catalog-tabs button { min-height: 36px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media print {
-  .overview-tools > :not(.overview-audit), .overview-audit span { display: none; }
+  .overview-tools > :not(.overview-audit), .overview-audit span, .planner-jump, .roadmap-hint { display: none; }
   @page { margin: 14mm; }
   body { background: white; font-size: 11px; }
-  .app-header, .settings-bar, .save-status, .catalog, .roadmap-controls, .collapse-year, .roadmap-heading > button, .semester-options, .drop-add, .remove-course, .move-course, .toast, #overlay-root { display: none !important; }
+  .app-header, .settings-bar, .save-status, .catalog, .roadmap-controls, .collapse-year, .roadmap-heading > button, .curriculum-course, .curriculum-count, .drop-add, .remove-course, .move-course, .toast, #overlay-root { display: none !important; }
   .page-shell { max-width: none; padding: 0; }
 
   h1 { font-size: 26px; }
