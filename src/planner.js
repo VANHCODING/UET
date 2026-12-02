@@ -1,4 +1,15 @@
-import { CAREERS, COURSES, COURSE_MAP, CURRICULUM_BY_SEMESTER, TARGET_CREDITS } from './courses.js';
+import { CAREERS, COURSES, COURSE_MAP, TARGET_CREDITS } from './courses.js';
+
+const defaultSchedule = [
+  'AI2010 COM1050 MAT1050 MAT1053',
+  'AI2013 CS1058 MAT1051 PHY1095 POL1001',
+  'AI2014 DSE2049 MAT1052 PHY1096 PHI1006 THL1057',
+  'AI2011 AI2012 AI3053 CS3136 IS2099 PEC1008',
+  'AI3054 AI3055 AI3056 AI3066 PHI1002',
+  'AI3057 AI3063 AI4006 CS3142 HIS1001',
+  'SS1100',
+  'AI4008',
+].map(ids => ids.split(' '));
 
 const previousSchedule = [
   'MAT1050,MAT1053,COM1050,AI2010,THL1057',
@@ -33,13 +44,21 @@ const previousCreditTargetSample = [
   'AI4007',
 ];
 
+const previousRequiredSample = [
+  'AI2010,COM1050,MAT1050,MAT1053,GDQPAN,GDTC,VNU1001',
+  'AI2013,CS1058,MAT1051,PHY1095,POL1001',
+  'AI2014,DSE2049,MAT1052,PHY1096,PHI1006,SS1100,THL1057',
+  'AI2011,AI2012,AI3053,CS3136,IS2099,PEC1008',
+  'AI3054,AI3055,AI3056,AI3066,PHI1002',
+  'AI3057,AI3063,AI4006,CS3142,HIS1001',
+  '',
+  '',
+];
+
 export function createDefaultState() {
   return {
     version: 1, englishExempt: true, firstYearUnlocked: false, career: 'nlp',
-    semesters: CURRICULUM_BY_SEMESTER.map(ids => ids.filter(id => {
-      const course = COURSE_MAP[id];
-      return course.required && !course.pathway && !course.english;
-    })),
+    semesters: defaultSchedule.map(ids => [...ids]),
   };
 }
 
@@ -53,7 +72,7 @@ export function sanitizeState(value) {
     seen.add(id);
     return true;
   }) : []);
-  if ([previousSchedule, previousSample, previousCreditTargetSample].some(schedule => semesters.every((semester, index) => {
+  if ([previousSchedule, previousSample, previousCreditTargetSample, previousRequiredSample].some(schedule => semesters.every((semester, index) => {
     const expected = schedule[index];
     return semester.join(',') === expected || (index === 1 && !englishExempt && semester.join(',') === expected + ',FLF1107');
   }))) semesters = setEnglishExempt(createDefaultState(), englishExempt).semesters;
