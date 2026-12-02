@@ -209,6 +209,16 @@ input:focus-visible + .switch { outline: 2px solid #5286bd; outline-offset: 3px;
 .semester-options ul { margin: 0; padding: 0 10px; list-style: none; }
 .semester-options li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #e2e8f0; }
 .semester-options small { display: block; margin-top: 3px; color: #586a82; }
+.curriculum-view { padding-bottom: 32px; }
+.curriculum-note { color: #465b74; max-width: 65ch; font-size: 13px; }
+.curriculum-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; }
+.curriculum-view .semester-grid { align-items: start; }
+.curriculum-semester h2 { font-size: 17px; color: var(--navy); }
+.curriculum-courses { list-style: none; margin: 0; padding: 0; }
+.curriculum-courses li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 9px 0; border-top: 1px solid #dce5ef; font-size: 13px; }
+.curriculum-courses strong { font-weight: 600; overflow-wrap: anywhere; }
+.curriculum-courses small { display: block; margin-top: 3px; color: #465b74; }
+.curriculum-courses li > span { color: #465b74; white-space: nowrap; }
 .drop-add { border: 1px dashed #ccd7e5; border-radius: 6px; color: #8b9bb0; padding: 11px 8px; font-size: 9px; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; }
 .drop-add .icon { width: 13px; height: 13px; }
 .drop-add:hover { background: #e9eff7; border-color: #829fbe; color: var(--navy); }

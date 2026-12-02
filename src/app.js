@@ -34,7 +34,7 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({ '&
 let storageAvailable = true;
 let state;
 try { state = sanitizeState(JSON.parse(localStorage.getItem(STORAGE_KEY))); } catch { state = createDefaultState(); storageAvailable = false; }
-let currentView = 'planner';
+let currentView = 'curriculum';
 let query = '';
 let groupFilter = 'all';
 let typeFilter = 'all';
@@ -131,6 +131,30 @@ function plannerView() {
     <div class="roadmap-controls"><nav class="year-nav" aria-label="Đi đến năm học">${[1, 2, 3, 4].map(year => `<button data-action="jump-year" data-value="${year}" ${selectedYear === year ? 'aria-current="true"' : ''}>Năm ${year}</button>`).join('')}</nav><label class="small-toggle"><input type="checkbox" id="unlock-toggle" ${state.firstYearUnlocked ? 'checked' : ''}/><span class="switch"></span><span>Mở khóa năm 1</span></label></div>
     <div class="legend">${Object.entries(GROUPS).map(([key, group]) => `<span><i class="dot group-${key}"></i>${group.short}</span>`).join('')}<span class="legend-recommended">${icon('sparkle')} Đúng định hướng</span></div>${[0, 1, 2, 3].map(yearBlock).join('')}<div class="planning-note">${icon('info')}<p><strong>Lộ trình để tham khảo, không thay thế đăng ký học.</strong> Lịch mẫu chỉ xếp môn bắt buộc và điều kiện theo ảnh UET. Mở danh sách dưới từng kỳ để chọn môn tự chọn hoặc phương án tốt nghiệp.</p></div></div></div>`;
 }
+function curriculumLabel(course) {
+  if (course.id === 'AI4008') return 'Bắt buộc trong khối thay thế khóa luận';
+  if (course.id === 'AI4006' || course.id === 'AI4007') return 'IV. Thực tập và tốt nghiệp';
+  if (course.id === 'SS1100') return 'III.1. Điều kiện, không tính tích lũy';
+  if (course.electiveBlock) return course.electiveBlock.includes('.') ? `${course.electiveBlock}. Tự chọn` : `Định hướng ${ELECTIVE_BLOCKS[course.electiveBlock]}`;
+  if (course.group === 'general') return 'I.1. Bắt buộc của ĐHQGHN';
+  const block = course.group === 'math' || course.id === 'COM1050' ? 'I.2.1' : course.group === 'core' ? 'II.1.1' : 'II.2.1';
+  return `${block}. Bắt buộc`;
+}
+function curriculumView() {
+  const semesters = CURRICULUM_BY_SEMESTER.map((ids, index) => {
+    const courses = ids.map(id => COURSE_MAP[id]);
+    const semester = index + 1;
+    const academicYear = 2026 + Math.floor(index / 2);
+    const listed = courses.reduce((sum, course) => sum + course.credits, 0);
+    return `<section class="semester curriculum-semester" id="curriculum-semester-${semester}" tabindex="-1" aria-labelledby="curriculum-title-${semester}">
+      <header class="semester-header"><div><h2 id="curriculum-title-${semester}">Kỳ ${semester}</h2><span>Học kỳ ${index % 2 + 1} · ${academicYear}–${academicYear + 1} · ${courses.length} môn</span></div><div class="semester-total">${listed}/30<span> TC</span><small>Tổng trên ảnh</small></div></header>
+      <ol class="curriculum-courses">${courses.map(course => `<li data-course="${course.id}"><div><strong>${escapeHtml(course.name)}</strong><small>${course.code} · ${curriculumLabel(course)}</small></div><span>${course.credits} TC</span></li>`).join('')}</ol></section>`;
+  });
+  return `<section class="curriculum-view" aria-labelledby="curriculum-heading"><div class="planner-overview"><div><p class="overview-label">UET · Trí tuệ nhân tạo · K71</p><h1 id="curriculum-heading">Tiến trình theo ảnh UET</h1></div><button class="primary-button" data-action="view" data-value="planner">${icon('route')} Lịch của tôi</button></div>
+    <p class="curriculum-note">Tổng trên ảnh cộng mọi môn được liệt kê, kể cả tự chọn, môn điều kiện và các phương án thay thế. Chỉ các môn đã xếp trong <strong>Lịch của tôi</strong> mới tính vào kế hoạch cá nhân.</p>
+    <nav class="curriculum-nav" aria-label="Đi đến học kỳ">${semesters.map((_, index) => `<button class="secondary-button" data-action="jump-curriculum" data-value="${index + 1}">Kỳ ${index + 1}</button>`).join('')}</nav>
+    <div class="semester-grid">${semesters.join('')}</div></section>`;
+}
 function careersView() {
   return `<section class="analysis-view"><div class="view-heading"><div><h2>Định hướng nghề nghiệp</h2><p>Chọn nhóm môn tự chọn phù hợp với mục tiêu của bạn.</p></div><span class="subtle-badge">Phân tích từ kỳ 4–8</span></div><div class="career-grid">${Object.entries(CAREERS).map(([key, career]) => {
     const analysis = careerAnalysis(state, key);
@@ -147,15 +171,16 @@ function render() {
   const focusSelector = focused?.id ? `#${CSS.escape(focused.id)}` : focused?.dataset.action ? `${focused.tagName.toLowerCase()}[data-action="${CSS.escape(focused.dataset.action)}"]${focused.dataset.id ? `[data-id="${CSS.escape(focused.dataset.id)}"]` : ''}${focused.dataset.value ? `[data-value="${CSS.escape(focused.dataset.value)}"]` : ''}` : null;
   const stats = getStats(state);
   document.querySelector('#app').innerHTML = `
-    <header class="app-header"><div class="header-inner"><button data-action="view" data-value="planner" class="brand" aria-label="UET Path, trang lộ trình"><img src="./assets/favicon.svg" alt=""/><span>UET<span class="brand-path">path</span></span></button><nav class="main-nav" aria-label="Điều hướng chính"><button data-action="view" data-value="planner" class="${currentView === 'planner' ? 'active' : ''}" ${currentView === 'planner' ? 'aria-current="page"' : ''}>${icon('route')} Lộ trình</button><button data-action="view" data-value="careers" class="${currentView === 'careers' ? 'active' : ''}">${icon('chart')} Định hướng</button><button data-action="view" data-value="sources" class="${currentView === 'sources' ? 'active' : ''}">${icon('book')} Dữ liệu</button></nav><div class="header-end"><button class="help-button icon-button" data-action="help" aria-label="Hướng dẫn sử dụng">${icon('help')}</button></div></div></header>
+    <header class="app-header"><div class="header-inner"><button data-action="view" data-value="curriculum" class="brand" aria-label="UET Path, trang lộ trình"><img src="./assets/favicon.svg" alt=""/><span>UET<span class="brand-path">path</span></span></button><nav class="main-nav" aria-label="Điều hướng chính">${[['curriculum', 'Theo ảnh UET'], ['planner', 'Lịch của tôi'], ['careers', 'Định hướng'], ['sources', 'Dữ liệu']].map(([view, label]) => `<button data-action="view" data-value="${view}" ${currentView === view ? 'class="active" aria-current="page"' : ''}>${label}</button>`).join('')}</nav><div class="header-end"><button class="help-button icon-button" data-action="help" aria-label="Hướng dẫn sử dụng">${icon('help')}</button></div></div></header>
     <main class="page-shell" id="main-content" tabindex="-1">
+      ${currentView === 'curriculum' ? curriculumView() : `
       <section class="planner-overview" aria-label="Tổng quan kế hoạch">
         <div><p class="overview-label">UET · Trí tuệ nhân tạo · K71</p><h1>Lộ trình học tập</h1></div>
         <div class="overview-tools"><button class="overview-audit" data-action="audit"><strong>${stats.degreeCredits} / ${TARGET_CREDITS} TC</strong><span>${stats.issues.length ? `${stats.issues.length} lưu ý thứ tự học` : 'Kiểm tra lộ trình'}</span></button><button class="primary-button" data-action="export">${icon('download')} Xuất lộ trình</button><button class="secondary-button" data-action="reset">Về mặc định</button></div>
       </section>
       <section class="settings-bar" aria-label="Thiết lập lộ trình"><div class="exemption-icon">${icon('shield')}</div><label class="english-setting" for="english-toggle"><strong>Đã có chứng chỉ Tiếng Anh</strong><span>Giả định miễn Tiếng Anh B1 · 5 TC, không chiếm chỗ trong lộ trình</span></label><label class="toggle-label"><input type="checkbox" id="english-toggle" ${state.englishExempt ? 'checked' : ''} aria-label="Đã có chứng chỉ Tiếng Anh, miễn học phần Tiếng Anh"/><span class="switch"></span><span class="toggle-status">${state.englishExempt ? 'Đang bật' : 'Đang tắt'}</span></label><div class="settings-divider"></div><label class="career-select-label">${icon('sparkle')}<span>Định hướng</span><select id="career-select" aria-label="Định hướng nghề nghiệp">${Object.entries(CAREERS).map(([key, career]) => `<option value="${key}" ${state.career === key ? 'selected' : ''}>${career.label}</option>`).join('')}</select>${icon('chevron')}</label></section>
       <div class="save-status">${icon(storageAvailable ? 'check' : 'warning')} ${storageAvailable ? 'Tự động lưu trên trình duyệt này' : 'Chưa lưu được — hãy xuất JSON'}</div>
-      ${currentView === 'planner' ? plannerView() : currentView === 'careers' ? careersView() : `<section class="sources-view">${sourcesContent()}</section>`}
+      ${currentView === 'planner' ? plannerView() : currentView === 'careers' ? careersView() : `<section class="sources-view">${sourcesContent()}</section>`}`}
       </main>`;
   if (focusSelector) document.querySelector(focusSelector)?.focus({ preventScroll: true });
 }
@@ -245,6 +270,11 @@ document.addEventListener('click', event => {
     year.scrollIntoView({ block: 'start' });
   }
   if (action === 'skip') { document.querySelector('#main-content').focus(); }
+  if (action === 'jump-curriculum') {
+    const semester = document.getElementById(`curriculum-semester-${value}`);
+    semester?.focus({ preventScroll: true });
+    semester?.scrollIntoView({ block: 'start' });
+  }
   if (action === 'view') { currentView = value; render(); window.scrollTo(0, 0); }
   if (action === 'career') updateState({ ...state, career: value }, `Đã chọn định hướng ${CAREERS[value].label}.`);
   if (action === 'audit') showAudit();
