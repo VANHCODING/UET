@@ -203,6 +203,12 @@ input:focus-visible + .switch { outline: 2px solid #5286bd; outline-offset: 3px;
 .move-course:hover { color: var(--navy); }
 .locked-note { color: #94a1b3; font-size: 8px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 0 0; }
 .locked-note .icon { width: 11px; height: 11px; }
+.semester-options { margin-top: 10px; border: 1px solid #ccd7e5; border-radius: 6px; background: #fff; color: #304766; }
+.semester-options summary { padding: 10px; cursor: pointer; font-size: 11px; font-weight: 600; }
+.semester-options p { margin: 0 10px 8px; font-size: 11px; }
+.semester-options ul { margin: 0; padding: 0 10px; list-style: none; }
+.semester-options li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #e2e8f0; }
+.semester-options small { display: block; margin-top: 3px; color: #586a82; }
 .drop-add { border: 1px dashed #ccd7e5; border-radius: 6px; color: #8b9bb0; padding: 11px 8px; font-size: 9px; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; }
 .drop-add .icon { width: 13px; height: 13px; }
 .drop-add:hover { background: #e9eff7; border-color: #829fbe; color: var(--navy); }
@@ -476,7 +482,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .overview-tools > :not(.overview-audit), .overview-audit span { display: none; }
   @page { margin: 14mm; }
   body { background: white; font-size: 11px; }
-  .app-header, .settings-bar, .save-status, .catalog, .roadmap-controls, .collapse-year, .roadmap-heading > button, .drop-add, .remove-course, .move-course, .toast, #overlay-root { display: none !important; }
+  .app-header, .settings-bar, .save-status, .catalog, .roadmap-controls, .collapse-year, .roadmap-heading > button, .semester-options, .drop-add, .remove-course, .move-course, .toast, #overlay-root { display: none !important; }
   .page-shell { max-width: none; padding: 0; }
 
   h1 { font-size: 26px; }

@@ -1,4 +1,4 @@
-import { CAREERS, COURSES, COURSE_MAP, TARGET_CREDITS } from './courses.js';
+import { CAREERS, COURSES, COURSE_MAP, CURRICULUM_BY_SEMESTER, TARGET_CREDITS } from './courses.js';
 
 const previousSchedule = [
   'MAT1050,MAT1053,COM1050,AI2010,THL1057',
@@ -22,19 +22,24 @@ const previousSample = [
   'AI4006,AI4007',
 ];
 
+const previousCreditTargetSample = [
+  'AI2010,COM1050,MAT1050,MAT1053,VNU1001,GDQPAN,GDTC',
+  'AI2013,CS1058,MAT1051,PHY1095,POL1001',
+  'AI2014,DSE2049,MAT1052,PHY1096,PHI1006,SS1100,THL1057',
+  'AI2011,AI2012,AI3053,CS3136,IS2099,PEC1008,MAT1057,ECE2057',
+  'AI3054,AI3055,AI3056,AI3066,PHI1002',
+  'AI3057,AI3063,AI4006,CS3142,HIS1001,AI3064,AI3059',
+  'AI3062,AI3067,CS3147',
+  'AI4007',
+];
+
 export function createDefaultState() {
   return {
     version: 1, englishExempt: true, firstYearUnlocked: false, career: 'nlp',
-    semesters: [
-      ['AI2010', 'COM1050', 'MAT1050', 'MAT1053', 'VNU1001', 'GDQPAN', 'GDTC'],
-      ['AI2013', 'CS1058', 'MAT1051', 'PHY1095', 'POL1001'],
-      ['AI2014', 'DSE2049', 'MAT1052', 'PHY1096', 'PHI1006', 'SS1100', 'THL1057'],
-      ['AI2011', 'AI2012', 'AI3053', 'CS3136', 'IS2099', 'PEC1008', 'MAT1057', 'ECE2057'],
-      ['AI3054', 'AI3055', 'AI3056', 'AI3066', 'PHI1002'],
-      ['AI3057', 'AI3063', 'AI4006', 'CS3142', 'HIS1001', 'AI3064', 'AI3059'],
-      ['AI3062', 'AI3067', 'CS3147'],
-      ['AI4007'],
-    ],
+    semesters: CURRICULUM_BY_SEMESTER.map(ids => ids.filter(id => {
+      const course = COURSE_MAP[id];
+      return course.required && !course.pathway && !course.english;
+    })),
   };
 }
 
@@ -48,7 +53,7 @@ export function sanitizeState(value) {
     seen.add(id);
     return true;
   }) : []);
-  if ([previousSchedule, previousSample].some(schedule => semesters.every((semester, index) => {
+  if ([previousSchedule, previousSample, previousCreditTargetSample].some(schedule => semesters.every((semester, index) => {
     const expected = schedule[index];
     return semester.join(',') === expected || (index === 1 && !englishExempt && semester.join(',') === expected + ',FLF1107');
   }))) semesters = setEnglishExempt(createDefaultState(), englishExempt).semesters;

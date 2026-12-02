@@ -93,7 +93,7 @@ const electiveBlocks = Object.fromEntries(Object.entries({
   deployment: 'AI3059 AI3061 AI3070 IT3290',
   application: 'AI3060 AI3068 AI3069 AE3028 AI3067 ECE3204 RBE3342',
 }).flatMap(([block, ids]) => ids.split(' ').map(id => [id, block])));
-const curriculumSemesters = Object.fromEntries([
+export const CURRICULUM_BY_SEMESTER = [
   'AI2010 COM1050 MAT1050 MAT1053 GDQPAN GDTC VNU1001',
   'AI2013 CS1058 MAT1051 PHY1095 FLF1107 POL1001',
   'AI2014 DSE2049 MAT1052 PHY1096 PHI1006 SS1100 THL1057',
@@ -102,7 +102,8 @@ const curriculumSemesters = Object.fromEntries([
   'AI3057 AI3063 AI4006 CS3142 HIS1001 AI3058 AI3059 AI3060 AI3061 AI3064 AI3065 AI3068 AI3069 DSE3155',
   'AE3028 AI3062 AI3067 AI3070 CS3147 ECE3204 IT3290 RBE2114 RBE3342',
   'AI4007 AI4008',
-].flatMap((ids, index) => ids.split(' ').map(id => [id, index + 1])));
+].map(ids => ids.split(' '));
+const curriculumSemesters = Object.fromEntries(CURRICULUM_BY_SEMESTER.flatMap((ids, index) => ids.map(id => [id, index + 1])));
 const officialCodes = { GDTC: 'VNU.PES1001', GDQPAN: 'VNU.NDE1001' };
 
 export const COURSES = records.map(([id, prefix, name, credits, group, required, prerequisites, description, application]) => ({

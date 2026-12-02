@@ -1,4 +1,4 @@
-import { CAREERS, COURSES, COURSE_MAP, ELECTIVE_BLOCKS, GROUPS, STORAGE_KEY, TARGET_CREDITS } from './courses.js';
+import { CAREERS, COURSES, COURSE_MAP, CURRICULUM_BY_SEMESTER, ELECTIVE_BLOCKS, GROUPS, STORAGE_KEY, TARGET_CREDITS } from './courses.js';
 import { careerAnalysis, createDefaultState, exportPlan, getStats, isLocked, moveCourse, prerequisiteIssues, removeCourse, sanitizeState, semesterCreditBreakdown, semesterOf, setEnglishExempt } from './planner.js';
 
 const paths = {
@@ -43,6 +43,9 @@ let targetSemester = 2;
 let collapsedYears = new Set();
 let selectedYear = null;
 let draggedCourse = null;
+let dragPointer = null;
+let dragScrollFrame = null;
+let highlightedSemester = null;
 let toastTimeout;
 let modalReturnFocus;
 
@@ -98,12 +101,23 @@ function renderCatalog() {
     <div class="catalog-list" id="catalog-list" tabindex="0" aria-label="Danh sách học phần"><div class="catalog-results">${courses.length} học phần <button data-action="filter" data-value="assigned">Xem đã xếp</button></div>${courses.length ? courses.map(course => courseCard(course)).join('') : `<div class="empty-catalog">${icon('search')}<h3>Chưa tìm thấy học phần</h3><p>Thử tên ngắn hơn hoặc bỏ bộ lọc.</p><button class="text-button" data-action="clear-filters">Xóa bộ lọc</button></div>`}</div>
     <div class="catalog-tip">${icon('grip')}<span>Môn trong kho chỉ tính tín chỉ khi bạn thêm vào kỳ.</span></div></aside>`;
 }
+function semesterOptions(semesterIndex, locked) {
+  const choices = CURRICULUM_BY_SEMESTER[semesterIndex].map(id => COURSE_MAP[id]).filter(course => {
+    if (semesterOf(state, course.id) >= 0) return false;
+    return course.electiveBlock || (course.pathway && !state.semesters.flat().some(id => COURSE_MAP[id].pathway));
+  });
+  if (!choices.length) return '';
+  const graduation = choices[0].pathway;
+  return `<details class="semester-options"><summary>${graduation ? 'Chọn phương án tốt nghiệp' : `Môn tự chọn theo kỳ (${choices.length})`}</summary>
+    <p>${graduation ? 'Chọn khóa luận hoặc phương án dự án thay thế, không học cả hai.' : 'Chỉ các môn bạn thêm vào kỳ mới được tính tín chỉ.'}</p>
+    <ul>${choices.map(course => `<li><div><button class="course-name" data-action="detail" data-id="${course.id}">${escapeHtml(course.name)}</button><small>${course.code} · ${course.credits} TC${course.electiveBlock ? ` · ${ELECTIVE_BLOCKS[course.electiveBlock]}` : ''}</small></div>${locked ? '' : `<button class="add-course" data-action="place" data-id="${course.id}" data-value="${semesterIndex}" aria-label="Thêm ${escapeHtml(course.name)} vào kỳ ${semesterIndex + 1}">${icon('plus')}</button>`}</li>`).join('')}</ul></details>`;
+}
 function semesterPanel(semesterIndex) {
   const credits = semesterCreditBreakdown(state, semesterIndex);
   const locked = isLocked(state, semesterIndex);
   const courses = state.semesters[semesterIndex];
   const breakdown = [[credits.required, 'bắt buộc'], [credits.elective, 'tự chọn đã xếp'], [credits.graduation, 'tốt nghiệp']].filter(([count]) => count).map(([count, label]) => `${count} TC ${label}`).join(' · ');
-  return `<section class="semester ${locked ? 'locked' : ''}" id="semester-${semesterIndex + 1}" data-semester="${semesterIndex}" aria-label="Học kỳ ${semesterIndex + 1}"><header class="semester-header"><div><h3>Học kỳ ${semesterIndex + 1}</h3><span>${courses.length} học phần${locked ? ' · Đã ghim' : ''}</span></div><span class="semester-total ${credits.degree > 24 ? 'heavy' : ''}">${credits.degree}<span> TC tích lũy</span>${credits.condition ? `<small>+ ${credits.condition} TC điều kiện</small>` : ''}</span></header>${breakdown ? `<p class="credit-breakdown">${breakdown}</p>` : ''}<div class="semester-courses">${courses.map(id => courseCard(COURSE_MAP[id], semesterIndex)).join('')}</div>
+  return `<section class="semester ${locked ? 'locked' : ''}" id="semester-${semesterIndex + 1}" data-semester="${semesterIndex}" aria-label="Học kỳ ${semesterIndex + 1}"><header class="semester-header"><div><h3>Học kỳ ${semesterIndex + 1}</h3><span>${courses.length} học phần đã xếp${locked ? ' · Đã ghim' : ''}</span></div><span class="semester-total ${credits.degree > 24 ? 'heavy' : ''}">${credits.degree}<span> TC tích lũy</span>${credits.condition ? `<small>+ ${credits.condition} TC điều kiện</small>` : ''}</span></header>${breakdown ? `<p class="credit-breakdown">${breakdown}</p>` : ''}<div class="semester-courses">${courses.map(id => courseCard(COURSE_MAP[id], semesterIndex)).join('')}</div>${semesterOptions(semesterIndex, locked)}
     ${locked ? `<div class="locked-note">${icon('lock')} Kế hoạch năm nhất đang khóa</div>` : `<button class="drop-add" data-action="target" data-value="${semesterIndex}">${icon('plus')} ${courses.length ? 'Thêm học phần' : 'Thêm hoặc kéo học phần vào đây'}</button>`}
     ${credits.degree > 24 ? `<p class="load-warning">${icon('info')} Trên 24 TC tích lũy — cân nhắc giảm tải.</p>` : ''}</section>`;
 }
@@ -115,7 +129,7 @@ function yearBlock(yearIndex) {
 function plannerView() {
   return `<div class="workspace">${renderCatalog()}<div class="roadmap"><div class="roadmap-heading"><div><h2>Lộ trình 4 năm</h2></div><button class="text-button" data-action="collapse-all">${icon('layers')} ${collapsedYears.size === 4 ? 'Mở tất cả' : 'Thu gọn'}</button></div>
     <div class="roadmap-controls"><nav class="year-nav" aria-label="Đi đến năm học">${[1, 2, 3, 4].map(year => `<button data-action="jump-year" data-value="${year}" ${selectedYear === year ? 'aria-current="true"' : ''}>Năm ${year}</button>`).join('')}</nav><label class="small-toggle"><input type="checkbox" id="unlock-toggle" ${state.firstYearUnlocked ? 'checked' : ''}/><span class="switch"></span><span>Mở khóa năm 1</span></label></div>
-    <div class="legend">${Object.entries(GROUPS).map(([key, group]) => `<span><i class="dot group-${key}"></i>${group.short}</span>`).join('')}<span class="legend-recommended">${icon('sparkle')} Đúng định hướng</span></div>${[0, 1, 2, 3].map(yearBlock).join('')}<div class="planning-note">${icon('info')}<p><strong>Lộ trình để tham khảo, không thay thế đăng ký học.</strong> Bốn kỳ đầu của lịch mẫu đối chiếu tiến trình dự kiến UET, không phải thời khóa biểu theo lớp K71.</p></div></div></div>`;
+    <div class="legend">${Object.entries(GROUPS).map(([key, group]) => `<span><i class="dot group-${key}"></i>${group.short}</span>`).join('')}<span class="legend-recommended">${icon('sparkle')} Đúng định hướng</span></div>${[0, 1, 2, 3].map(yearBlock).join('')}<div class="planning-note">${icon('info')}<p><strong>Lộ trình để tham khảo, không thay thế đăng ký học.</strong> Lịch mẫu chỉ xếp môn bắt buộc và điều kiện theo ảnh UET. Mở danh sách dưới từng kỳ để chọn môn tự chọn hoặc phương án tốt nghiệp.</p></div></div></div>`;
 }
 function careersView() {
   return `<section class="analysis-view"><div class="view-heading"><div><h2>Định hướng nghề nghiệp</h2><p>Chọn nhóm môn tự chọn phù hợp với mục tiêu của bạn.</p></div><span class="subtle-badge">Phân tích từ kỳ 4–8</span></div><div class="career-grid">${Object.entries(CAREERS).map(([key, career]) => {
@@ -259,6 +273,41 @@ document.addEventListener('input', event => {
 document.addEventListener('keydown', event => {
   if (event.key === '/' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName) && !document.querySelector('dialog')) { const search = document.querySelector('#course-search'); if (search) { event.preventDefault(); search.focus(); } }
 });
+function highlightDropTarget(semester) {
+  const target = semester && !isLocked(state, Number(semester.dataset.semester)) ? semester : null;
+  if (target !== highlightedSemester) {
+    highlightedSemester?.classList.remove('drag-over');
+    target?.classList.add('drag-over');
+    highlightedSemester = target;
+  }
+  return target;
+}
+function dragScrollStep() {
+  dragScrollFrame = null;
+  if (!draggedCourse || !dragPointer) return;
+  const { clientX, clientY } = dragPointer;
+  const edge = Math.min(90, window.innerHeight / 4);
+  const distance = clientY < edge ? clientY - edge : Math.max(0, clientY - (window.innerHeight - edge));
+  if (!distance) return;
+  const previousScroll = window.scrollY;
+  const speed = Math.sign(distance) * Math.ceil(18 * Math.min(1, Math.abs(distance) / edge));
+  window.scrollBy({ top: speed, behavior: 'instant' });
+  if (window.scrollY === previousScroll) return;
+  highlightDropTarget(document.elementFromPoint(clientX, clientY)?.closest('[data-semester]'));
+  dragScrollFrame = requestAnimationFrame(dragScrollStep);
+}
+function stopDragScroll() {
+  if (dragScrollFrame !== null) cancelAnimationFrame(dragScrollFrame);
+  dragScrollFrame = null;
+  dragPointer = null;
+  highlightDropTarget(null);
+}
+function finishDrag() {
+  stopDragScroll();
+  draggedCourse = null;
+  document.body.classList.remove('is-dragging');
+  document.querySelector('.dragging')?.classList.remove('dragging');
+}
 document.addEventListener('dragstart', event => {
   const card = event.target.closest('.course-card');
   if (!card || card.draggable === false) return;
@@ -266,25 +315,27 @@ document.addEventListener('dragstart', event => {
   card.classList.add('dragging'); document.body.classList.add('is-dragging');
 });
 document.addEventListener('dragover', event => {
-  const semester = event.target.closest('[data-semester]');
-  if (!semester || !draggedCourse) return;
+  if (!draggedCourse) return;
   event.preventDefault();
-  const blocked = isLocked(state, Number(semester.dataset.semester));
-  event.dataTransfer.dropEffect = blocked ? 'none' : 'move';
-  document.querySelectorAll('.drag-over').forEach(element => { if (element !== semester) element.classList.remove('drag-over'); });
-  if (!blocked) semester.classList.add('drag-over');
+  const target = highlightDropTarget(event.target.closest('[data-semester]'));
+  event.dataTransfer.dropEffect = target ? 'move' : 'none';
+  dragPointer = { clientX: event.clientX, clientY: event.clientY };
+  if (dragScrollFrame === null) dragScrollFrame = requestAnimationFrame(dragScrollStep);
 });
-document.addEventListener('dragleave', event => { const semester = event.target.closest('[data-semester]'); if (semester && !semester.contains(event.relatedTarget)) semester.classList.remove('drag-over'); });
+document.addEventListener('dragleave', event => {
+  if (!draggedCourse) return;
+  if (event.clientX <= 0 || event.clientX >= window.innerWidth || event.clientY <= 0 || event.clientY >= window.innerHeight) stopDragScroll();
+});
 document.addEventListener('drop', event => {
-  const semester = event.target.closest('[data-semester]');
-  if (!semester || !draggedCourse) return;
+  if (!draggedCourse) return;
   event.preventDefault();
-  const courseId = draggedCourse; draggedCourse = null;
-  document.body.classList.remove('is-dragging');
-  document.querySelectorAll('.drag-over, .dragging').forEach(element => element.classList.remove('drag-over', 'dragging'));
-  placeCourse(courseId, Number(semester.dataset.semester));
+  const semester = event.target.closest('[data-semester]');
+  const courseId = draggedCourse;
+  finishDrag();
+  if (semester && !isLocked(state, Number(semester.dataset.semester))) placeCourse(courseId, Number(semester.dataset.semester));
 });
-document.addEventListener('dragend', () => { draggedCourse = null; document.body.classList.remove('is-dragging'); document.querySelectorAll('.drag-over, .dragging').forEach(element => element.classList.remove('drag-over', 'dragging')); });
+document.addEventListener('dragend', finishDrag);
+window.addEventListener('blur', stopDragScroll);
 
 render();
 
