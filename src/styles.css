@@ -194,6 +194,7 @@ input:focus-visible + .switch { outline: 2px solid #5286bd; outline-offset: 3px;
 .course-handle { color: #b4c0cf; display: flex; margin-top: 2px; }
 .course-handle .icon { width: 12px; height: 12px; }
 .planned-course .course-meta { margin-left: 18px; }
+.credit-breakdown { margin: 0; padding: 7px 14px; color: #586a82; font-size: 11px; }
 .remove-course { margin: 0 -3px 0 1px; padding: 2px; display: flex; color: #a7b3c3; border-radius: 3px; }
 .remove-course .icon { width: 12px; height: 12px; }
 .remove-course:hover { color: #bc5353; background: #fff1f1; }

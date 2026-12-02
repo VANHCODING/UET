@@ -77,12 +77,37 @@ const records = [
   ['SS1100', 'VNU', 'Kỹ năng bổ trợ', 3, 'general', true, [], 'Kỹ năng hỗ trợ học tập và công việc.', 'Hợp tác, giao tiếp và thích nghi trong công việc.'],
   ['GDTC', '', 'Giáo dục thể chất', 4, 'general', true, [], 'Học phần điều kiện trong tiến trình dự kiến của UET.', 'Xem lịch và nội dung học theo thông báo của trường.'],
   ['GDQPAN', '', 'Giáo dục quốc phòng – an ninh', 8, 'general', true, [], 'Học phần điều kiện trong tiến trình dự kiến của UET.', 'Xem lịch và nội dung học theo thông báo của trường.'],
-  ['AI4006', 'UET', 'Thực tập tốt nghiệp', 3, 'major', true, ['AI3057'], 'Thực tập và vận dụng kiến thức tại nơi làm việc.', 'Trải nghiệm quy trình phát triển sản phẩm.'],
+  ['AI4006', 'UET', 'Thực tập tốt nghiệp', 3, 'major', true, [], 'Thực tập và vận dụng kiến thức tại nơi làm việc.', 'Trải nghiệm quy trình phát triển sản phẩm.'],
   ['AI4007', 'UET', 'Khóa luận tốt nghiệp', 10, 'major', false, ['AI3057', 'AI3066'], 'Đề tài nghiên cứu hoặc phát triển chuyên sâu.', 'Tổng hợp kiến thức và trình bày một đề tài hoàn chỉnh.'],
   ['AI4008', 'UET', 'Dự án tốt nghiệp', 4, 'major', true, ['AI3057'], 'Dự án thuộc khối thay thế khóa luận trong ảnh.', 'Cần đối chiếu các học phần thay thế còn lại với trường.'],
 ];
+export const ELECTIVE_BLOCKS = {
+  'I.2.2': 'Toán & khoa học cơ bản', 'II.1.2': 'Cơ sở ngành', 'II.2.2': 'Chuyên ngành',
+  theory: 'Lý thuyết AI', deployment: 'Triển khai AI', application: 'Ứng dụng AI',
+};
+const electiveBlocks = Object.fromEntries(Object.entries({
+  'I.2.2': 'ECE1062 MAT1057 MAT1059 MAT1060 MAT1061 MAT2054 ECE2062',
+  'II.1.2': 'ECE2057 ECE3183 MTE2109 MTE2111 RBE2113',
+  'II.2.2': 'AI3064',
+  theory: 'AI3058 AI3065 DSE3155 AI3062 CS3147 RBE2114',
+  deployment: 'AI3059 AI3061 AI3070 IT3290',
+  application: 'AI3060 AI3068 AI3069 AE3028 AI3067 ECE3204 RBE3342',
+}).flatMap(([block, ids]) => ids.split(' ').map(id => [id, block])));
+const curriculumSemesters = Object.fromEntries([
+  'AI2010 COM1050 MAT1050 MAT1053 GDQPAN GDTC VNU1001',
+  'AI2013 CS1058 MAT1051 PHY1095 FLF1107 POL1001',
+  'AI2014 DSE2049 MAT1052 PHY1096 PHI1006 SS1100 THL1057',
+  'AI2011 AI2012 AI3053 CS3136 IS2099 PEC1008 ECE1062 ECE2057 ECE3183 MAT1057 MAT1059 MAT1060 MAT1061 MAT2054 MTE2109 MTE2111 RBE2113',
+  'AI3054 AI3055 AI3056 AI3066 PHI1002 ECE2062',
+  'AI3057 AI3063 AI4006 CS3142 HIS1001 AI3058 AI3059 AI3060 AI3061 AI3064 AI3065 AI3068 AI3069 DSE3155',
+  'AE3028 AI3062 AI3067 AI3070 CS3147 ECE3204 IT3290 RBE2114 RBE3342',
+  'AI4007 AI4008',
+].flatMap((ids, index) => ids.split(' ').map(id => [id, index + 1])));
+const officialCodes = { GDTC: 'VNU.PES1001', GDQPAN: 'VNU.NDE1001' };
+
 export const COURSES = records.map(([id, prefix, name, credits, group, required, prerequisites, description, application]) => ({
-  id, code: prefix ? `${prefix}.${id}` : '—', name, credits, group, required, prerequisites, description, application,
+  id, code: officialCodes[id] ?? `${prefix}.${id}`, name, credits, group, required, prerequisites, description, application,
+  electiveBlock: electiveBlocks[id] ?? null, curriculumSemester: curriculumSemesters[id] ?? null,
   english: id === 'FLF1107', countsTowardDegree: !['SS1100', 'GDTC', 'GDQPAN'].includes(id),
   pathway: id === 'AI4007' ? 'thesis' : id === 'AI4008' ? 'project' : null,
   prerequisiteSource: 'suggested',

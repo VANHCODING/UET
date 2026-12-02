@@ -11,6 +11,17 @@ const previousSchedule = [
   'AI4006,AI4007',
 ];
 
+const previousSample = [
+  'AI2010,COM1050,MAT1050,MAT1053,VNU1001,GDQPAN,GDTC',
+  'AI2013,CS1058,MAT1051,PHY1095,POL1001',
+  'AI2014,DSE2049,MAT1052,PHY1096,PHI1006,SS1100,THL1057',
+  'AI2011,AI2012,AI3053,CS3136,IS2099,PEC1008,MAT1057',
+  'AI3054,AI3055,AI3056,AI3066,PHI1002,MAT2054',
+  'AI3057,AI3063,CS3142,HIS1001,AI3064',
+  'AI3059,AI3062,AI3067,CS3147',
+  'AI4006,AI4007',
+];
+
 export function createDefaultState() {
   return {
     version: 1, englishExempt: true, firstYearUnlocked: false, career: 'nlp',
@@ -18,11 +29,11 @@ export function createDefaultState() {
       ['AI2010', 'COM1050', 'MAT1050', 'MAT1053', 'VNU1001', 'GDQPAN', 'GDTC'],
       ['AI2013', 'CS1058', 'MAT1051', 'PHY1095', 'POL1001'],
       ['AI2014', 'DSE2049', 'MAT1052', 'PHY1096', 'PHI1006', 'SS1100', 'THL1057'],
-      ['AI2011', 'AI2012', 'AI3053', 'CS3136', 'IS2099', 'PEC1008', 'MAT1057'],
-      ['AI3054', 'AI3055', 'AI3056', 'AI3066', 'PHI1002', 'MAT2054'],
-      ['AI3057', 'AI3063', 'CS3142', 'HIS1001', 'AI3064'],
-      ['AI3059', 'AI3062', 'AI3067', 'CS3147'],
-      ['AI4006', 'AI4007'],
+      ['AI2011', 'AI2012', 'AI3053', 'CS3136', 'IS2099', 'PEC1008', 'MAT1057', 'ECE2057'],
+      ['AI3054', 'AI3055', 'AI3056', 'AI3066', 'PHI1002'],
+      ['AI3057', 'AI3063', 'AI4006', 'CS3142', 'HIS1001', 'AI3064', 'AI3059'],
+      ['AI3062', 'AI3067', 'CS3147'],
+      ['AI4007'],
     ],
   };
 }
@@ -37,7 +48,10 @@ export function sanitizeState(value) {
     seen.add(id);
     return true;
   }) : []);
-  if (semesters.every((semester, index) => semester.join(',') === previousSchedule[index])) semesters = createDefaultState().semesters;
+  if ([previousSchedule, previousSample].some(schedule => semesters.every((semester, index) => {
+    const expected = schedule[index];
+    return semester.join(',') === expected || (index === 1 && !englishExempt && semester.join(',') === expected + ',FLF1107');
+  }))) semesters = setEnglishExempt(createDefaultState(), englishExempt).semesters;
   return { version: 1, semesters, englishExempt, firstYearUnlocked: value.firstYearUnlocked === true, career: typeof value.career === 'string' && Object.hasOwn(CAREERS, value.career) ? value.career : 'nlp' };
 }
 
@@ -85,11 +99,19 @@ export function getStats(state) {
   return { degreeCredits, scheduled: scheduled.length, exemptCredits: exempt.reduce((total, course) => total + course.credits, 0), missingRequired, issues, remaining: Math.max(0, TARGET_CREDITS - degreeCredits), conditionsScheduled: conditions.every(course => semesterOf(state, course.id) >= 0) };
 }
 
-export function semesterCredits(state, semesterIndex) { return state.semesters[semesterIndex].reduce((total, id) => total + COURSE_MAP[id].credits, 0); }
+export function semesterCreditBreakdown(state, semesterIndex) {
+  const credits = { required: 0, elective: 0, condition: 0, graduation: 0 };
+  for (const id of state.semesters[semesterIndex]) {
+    const course = COURSE_MAP[id];
+    credits[!course.countsTowardDegree ? 'condition' : course.pathway ? 'graduation' : course.electiveBlock ? 'elective' : 'required'] += course.credits;
+  }
+  const degree = credits.required + credits.elective + credits.graduation;
+  return { ...credits, degree, total: degree + credits.condition };
+}
 
 export function careerAnalysis(state, careerId) {
   const career = CAREERS[careerId];
-  const electives = career.courses.filter(id => !COURSE_MAP[id].required);
+  const electives = career.courses.filter(id => COURSE_MAP[id].electiveBlock);
   const matched = electives.filter(id => semesterOf(state, id) >= 3);
   return { electives, total: electives.length, matched, percentage: Math.round(matched.length / electives.length * 100), missing: electives.filter(id => !matched.includes(id)) };
 }
@@ -98,9 +120,9 @@ export function exportPlan(state) {
   const stats = getStats(state);
   return {
     title: 'Lộ trình học tập AI UET — K71', exportedAt: new Date().toISOString(),
-    notice: 'Bốn kỳ đầu của lịch mẫu đối chiếu tiến trình dự kiến của UET, không phải thời khóa biểu từng lớp K71. Các kỳ sau, cảnh báo học trước và định hướng chỉ để tham khảo. Tín chỉ đã xếp không phải tín chỉ đã đạt.',
+    notice: 'Lịch mẫu đối chiếu ảnh Tư vấn học vụ UET, không phải thời khóa biểu từng lớp K71. Lựa chọn môn và cảnh báo học trước chỉ để tham khảo. Tín chỉ đã xếp không phải tín chỉ đã đạt.',
     targetCredits: TARGET_CREDITS, plannedDegreeCredits: stats.degreeCredits, englishExemptionAssumption: state.englishExempt, career: CAREERS[state.career].label,
-    semesters: state.semesters.map((semester, index) => ({ semester: index + 1, loadCredits: semesterCredits(state, index), courses: semester.map(id => ({ code: COURSE_MAP[id].code, name: COURSE_MAP[id].name, credits: COURSE_MAP[id].credits, countsTowardDegree: COURSE_MAP[id].countsTowardDegree, suggestedPrerequisites: COURSE_MAP[id].prerequisites.map(prerequisite => COURSE_MAP[prerequisite].code) })) })),
+    semesters: state.semesters.map((semester, index) => ({ semester: index + 1, loadCredits: semesterCreditBreakdown(state, index).total, creditBreakdown: semesterCreditBreakdown(state, index), courses: semester.map(id => ({ code: COURSE_MAP[id].code, name: COURSE_MAP[id].name, credits: COURSE_MAP[id].credits, countsTowardDegree: COURSE_MAP[id].countsTowardDegree, suggestedPrerequisites: COURSE_MAP[id].prerequisites.map(prerequisite => COURSE_MAP[prerequisite].code) })) })),
     state,
   };
 }
